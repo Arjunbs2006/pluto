@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Upload Assignment — Ocean Breeze (Smooth)</title>
+  <style>
+    :root{
+      --blue-1: #0ea5e9;
+      --blue-2: #1e3a8a;
+      --green-1: #065f46;
+      --brown-1: #7c4b1c;
+      --card: rgba(255,255,255,0.95);
+      --muted: rgba(0,0,0,0.05);
+      --glass: rgba(255,255,255,0.7);
+    }
+
+    /* Reset / layout */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, Poppins, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+      background: linear-gradient(135deg, #07203a 0%, #11506b 40%, #2b5542 100%);
+      overflow:hidden;
+    }
+
+    /* animated layered background (ocean + forest mist) */
+    .bg-layer{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+    /* slow shifting gradient tint */
+    .bg-tint{
+      position:absolute; inset:0;
+      background: linear-gradient(120deg, rgba(14,165,233,0.18), rgba(16,185,129,0.12) 30%, rgba(124,75,40,0.06) 70%);
+      mix-blend-mode: screen;
+      filter: blur(18px) saturate(110%);
+      animation: tintShift 18s ease-in-out infinite;
+    }
+    @keyframes tintShift {
+      0% { transform: translateY(0) scale(1); opacity:0.95; }
+      50% { transform: translateY(-20px) scale(1.02); opacity:0.9; }
+      100% { transform: translateY(0) scale(1); opacity:0.95; }
+    }
+
+    /* subtle floating mist */
+    .mist{
+      position:absolute;
+      width:160%;
+      height:160%;
+      left:-30%;
+      top:-20%;
+      background: radial-gradient(40% 40% at 30% 30%, rgba(255,255,255,0.06), transparent 18%),
+                  radial-gradient(30% 30% at 70% 80%, rgba(255,255,255,0.04), transparent 18%);
+      filter: blur(20px);
+      opacity:0.95;
+      animation: mistFlow 26s linear infinite;
+    }
+    @keyframes mistFlow{
+      0% { transform: translateX(-4%); }
+      50% { transform: translateX(6%); }
+      100% { transform: translateX(-4%); }
+    }
+
+    /* container card */
+    .card{
+      position:relative;
+      z-index:10;
+      width:100%;
+      max-width:520px;
+      border-radius:20px;
+      background:var(--card);
+      padding:30px;
+      box-shadow: 0 15px 40px rgba(3,7,18,0.45);
+      display:grid;
+      gap:14px;
+      transform: translateZ(0);
+    }
+
+    h1{
+      margin:0;
+      font-size:1.6rem;
+      color:var(--blue-2);
+      letter-spacing: -0.2px;
+      text-align:left;
+    }
+
+    .subtitle{
+      margin:0;
+      font-size:0.95rem;
+      color: #334155;
+      opacity:0.9;
+    }
+
+    form{ display:block; margin-top:6px; }
+
+    label{
+      display:block;
+      font-weight:600;
+      color:#1f2937;
+      margin-top:12px;
+      font-size:0.95rem;
+    }
+
+    input[type="text"], input[type="file"]{
+      width:100%;
+      margin-top:8px;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(15,23,42,0.08);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.98));
+      transition: transform .25s ease, box-shadow .25s ease, border-color .2s ease;
+      font-size:0.95rem;
+    }
+
+    input[type="text"]:focus, input[type="file"]:focus{
+      outline:none;
+      border-color: rgba(14,165,233,0.85);
+      box-shadow: 0 6px 18px rgba(14,165,233,0.12);
+      transform: translateY(-2px);
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      margin-top:16px;
+      align-items:center;
+    }
+
+    button.primary{
+      flex:1;
+      padding:12px 14px;
+      border-radius:12px;
+      border:none;
+      color:white;
+      font-weight:700;
+      font-size:1rem;
+      background: linear-gradient(90deg, #1e40af 0%, #06b6d4 60%);
+      box-shadow: 0 10px 30px rgba(6,95,212,0.16);
+      cursor:pointer;
+      transition: transform .18s ease, box-shadow .2s ease;
+    }
+    button.primary:hover{ transform: translateY(-3px); box-shadow: 0 16px 40px rgba(6,95,212,0.22); }
+    button.primary:active{ transform: scale(.99); }
+
+    .link{
+      display:inline-block;
+      text-decoration:none;
+      color:#075985;
+      font-weight:600;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(7,89,133,0.06);
+      background: rgba(255,255,255,0.6);
+    }
+
+    #message{
+      font-weight:700;
+      font-size:0.95rem;
+      text-align:center;
+      min-height:26px;
+      padding-top:6px;
+    }
+    #message.success{ color: #16a34a; }
+    #message.error{ color: #dc2626; }
+
+    /* bottom waves group */
+    .waves {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 170px;
+      z-index:5;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .wave-svg{
+      width:200%;
+      height:100%;
+      transform: translate3d(-10%,0,0);
+    }
+
+    /* animate different layers slower/faster for parallax */
+    .wave-one { animation: waveMove 18s linear infinite; opacity:0.9; }
+    .wave-two { animation: waveMove 22s linear infinite reverse; opacity:0.65; filter: blur(0.6px); transform-origin: center; }
+    .wave-three { animation: waveMove 30s linear infinite; opacity:0.55; filter: blur(1.2px); transform-origin: center; }
+
+    @keyframes waveMove {
+      0%{ transform: translateX(-10%) translateY(0) }
+      50%{ transform: translateX(-5%) translateY(6px) }
+      100%{ transform: translateX(-10%) translateY(0) }
+    }
+
+    /* sound toggle bubble (floating) */
+    .sound-toggle{
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 20;
+      width:62px;
+      height:62px;
+      border-radius:50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,250,250,0.95));
+      border: 1px solid rgba(0,0,0,0.06);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 10px 30px rgba(6,6,12,0.25);
+      cursor:pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+      backdrop-filter: blur(4px);
+    }
+    .sound-toggle:hover{ transform: translateY(-6px); box-shadow: 0 18px 40px rgba(6,6,12,0.32); }
+    .sound-toggle .icon{
+      font-size:22px;
+    }
+    /* glow ring when playing */
+    .sound-toggle.ringing{
+      animation: ringGlow 2.6s infinite;
+    }
+    @keyframes ringGlow{
+      0%{ box-shadow: 0 6px 18px rgba(14,165,233,0.14), 0 0 0 0 rgba(14,165,233,0.06); }
+      50%{ box-shadow: 0 10px 30px rgba(14,165,233,0.16), 0 0 40px 14px rgba(14,165,233,0.06); }
+      100%{ box-shadow: 0 6px 18px rgba(14,165,233,0.14), 0 0 0 0 rgba(14,165,233,0.06); }
+    }
+
+    /* small audio visual ring */
+    .ring {
+      position:absolute; inset:-6px;
+      border-radius:50%;
+      pointer-events:none;
+      opacity:0.9;
+    }
+    .ring svg{ width:100%; height:100%; display:block; }
+
+    /* responsive */
+    @media (max-width:520px){
+      .card{ padding:20px; border-radius:16px; }
+      h1{ font-size:1.3rem; }
+      .waves{ height:110px; }
+      .sound-toggle{ width:52px; height:52px; right:14px; bottom:14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- layered background -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-tint"></div>
+    <div class="mist" style="opacity:0.95;"></div>
+  </div>
+
+  <!-- main content card -->
+  <div class="card" role="main" aria-labelledby="uploadTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div>
+        <h1 id="uploadTitle">🌊 Upload Assignment / Notes</h1>
+        <p class="subtitle">Calm ocean + forest ambience. You can unmute the background sound anytime.</p>
+      </div>
+      <div style="text-align:right">
+        <small style="color:#475569;font-weight:700">Smooth mode</small>
+      </div>
+    </div>
+
+    <form id="uploadForm" enctype="multipart/form-data" aria-label="Upload form">
+      <label for="name">Your name</label>
+      <input id="name" name="name" type="text" placeholder="Full name or nickname" required />
+
+      <label for="desc">Description (optional)</label>
+      <input id="desc" name="description" type="text" maxlength="400" placeholder="Short description" />
+
+      <label for="file">Choose file</label>
+      <input id="file" name="file" type="file" required />
+
+      <div class="actions">
+        <button type="submit" class="primary" id="uploadBtn">Upload File</button>
+        <a href="/list" class="link" id="viewAll">View files</a>
+      </div>
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- waves (SVG) -->
+  <div class="waves" aria-hidden="true">
+    <!-- wave 1 (near) -->
+    <svg class="wave-svg wave-one" viewBox="0 0 1200 200" preserveAspectRatio="none" style="position:absolute;left:-20%;bottom:0;">
+      <path d="M0,120 C150,160 300,80 450,120 C600,160 750,90 900,120 C1050,150 1200,120 1200,120 L1200,200 L0,200 Z"
+            fill="rgba(14,165,233,0.55)"></path>
+    </svg>
+    <!-- wave 2 (mid) -->
+    <svg class="wave-svg wave-two" viewBox="0 0 1200 200" preserveAspectRatio="none" style="position:absolute;left:-10%;bottom:8px;">
+      <path d="M0,140 C160,120 300,200 460,150 C620,100 760,180 920,140 C1080,100 1200,140 1200,140 L1200,200 L0,200 Z"
+            fill="rgba(6,95,212,0.34)"></path>
+    </svg>
+    <!-- wave 3 (far) -->
+    <svg class="wave-svg wave-three" viewBox="0 0 1200 200" preserveAspectRatio="none" style="position:absolute;left:-30%;bottom:18px;">
+      <path d="M0,150 C180,180 360,100 540,150 C720,200 900,120 1080,150 C1160,170 1200,150 1200,150 L1200,200 L0,200 Z"
+            fill="rgba(2,48,80,0.28)"></path>
+    </svg>
+  </div>
+
+  <!-- sound toggle bubble -->
+  <button id="soundToggle" class="sound-toggle" aria-pressed="false" aria-label="Toggle ambient sound">
+    <span class="ring" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(14,165,233,0.06)" stroke-width="4"></circle>
+      </svg>
+    </span>
+    <span class="icon" id="soundIcon">🔇</span>
+  </button>
+
+  <!-- audio: your uploaded file. Put the mp3 in the same folder as this HTML, or change src path below -->
+  <audio id="bgAudio" loop preload="auto" playsinline>
+    <!-- Replace filename if needed. The assistant has your uploaded file named:
+         Kevin_Burdick_-_One_More_Day_(SkySound.cc).mp3
+         Make sure the file sits in same folder as this HTML or adjust the path. -->
+    <source src="Kevin_Burdick_-_One_More_Day_(SkySound.cc).mp3" type="audio/mpeg">
+    <!-- fallback text -->
+    Your browser does not support the audio element.
+  </audio>
+
+  <script>
+    // DOM refs
+    const form = document.getElementById('uploadForm');
+    const msg = document.getElementById('message');
+    const audio = document.getElementById('bgAudio');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+
+    // initialize: autoplay muted (so browsers allow autoplay)
+    audio.volume = 0.45;
+    audio.muted = true;
+    // attempt to play silently on load
+    window.addEventListener('load', () => {
+      // play() returns a promise — catch rejection silently
+      audio.play().catch(()=>{ /* some browsers block autoplay until user gesture; toggling will start */ });
+    });
+
+    // toggle behavior: unmute and play
+    let isPlaying = false;
+    function updateSoundUI(){
+      soundToggle.setAttribute('aria-pressed', String(!audio.muted));
+      if(!audio.muted){
+        soundIcon.textContent = '🔊';
+        soundToggle.classList.add('ringing');
+      } else {
+        soundIcon.textContent = '🔇';
+        soundToggle.classList.remove('ringing');
+      }
+    }
+
+    soundToggle.addEventListener('click', async (e) => {
+      // flip mute
+      audio.muted = !audio.muted;
+      // ensure playing when unmuted
+      if(!audio.muted){
+        try{
+          await audio.play();
+        }catch(err){
+          // fallback: browsers may still require gesture; audio will play next time user interacts
+          console.warn('audio play blocked', err);
+        }
+      }
+      updateSoundUI();
+    });
+
+    // form submit: same logic as before (just UX niceties)
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      msg.className = '';
+      msg.textContent = 'Uploading...';
+
+      const fd = new FormData(form);
+      // add a tiny delay to show uploading state (optional)
+      try{
+        const resp = await fetch('/upload', { method:'POST', body: fd });
+        if(resp.ok){
+          msg.textContent = '✅ File uploaded successfully!';
+          msg.className = 'success';
+          form.reset();
+        } else {
+          const txt = await resp.text();
+          msg.textContent = '❌ Upload failed: ' + (txt || resp.statusText);
+          msg.className = 'error';
+        }
+      }catch(err){
+        msg.textContent = '⚠️ Network or server error: ' + (err.message || err);
+        msg.className = 'error';
+      }
+    });
+
+    // accessibility: space/enter triggers button on keyboard focus
+    soundToggle.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); soundToggle.click(); }
+    });
+
+    // initial UI update
+    updateSoundUI();
+
+    // small helpful behavior: if user interacts anywhere, try to un-block audio playback when not muted
+    document.addEventListener('pointerdown', () => {
+      if(!audio.muted && audio.paused){
+        audio.play().catch(()=>{/* ignore */});
+      }
+    }, { once:true });
+
+  </script>
+</body>
+</html>
